@@ -1,4 +1,5 @@
-import { MarkdownPostProcessorContext, Menu, Notice, Plugin, type Editor } from "obsidian";
+import { ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { MarkdownPostProcessorContext, MarkdownView, Menu, Notice, Plugin, type Editor } from "obsidian";
 import {
   createDefaultTable,
   deleteColumn,
@@ -6,6 +7,7 @@ import {
   findTableAtCursor,
   insertColumn,
   insertRow,
+  normalizeCurrentTable,
   replaceSelectionWithMarkdownTable,
 } from "./table/source";
 import { enhanceRenderedTable } from "./view/static-table";
@@ -13,6 +15,8 @@ import "./styles.css";
 
 export default class MarktablePlugin extends Plugin {
   async onload(): Promise<void> {
+    this.registerEditorExtension(marktableEditorExtension);
+
     this.registerMarkdownPostProcessor((element, context) => {
       this.processRenderedMarkdown(element, context);
     });
@@ -65,7 +69,7 @@ export default class MarktablePlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor) => {
         if (!findTableAtCursor(editor)) return;
-        this.addEditorTableMenu(menu, editor);
+        this.addMarktableMenu(menu, editor);
       }),
     );
 
@@ -78,6 +82,10 @@ export default class MarktablePlugin extends Plugin {
         event.preventDefault();
       }),
     );
+
+    this.registerDomEvent(document, "keydown", (event) => {
+      this.handleGlobalTableShortcut(event);
+    });
   }
 
   private processRenderedMarkdown(element: HTMLElement, _context: MarkdownPostProcessorContext): void {
@@ -92,35 +100,71 @@ export default class MarktablePlugin extends Plugin {
     new Notice("Place the cursor inside a Markdown table first.");
   }
 
-  private addEditorTableMenu(menu: Menu, editor: Editor): void {
+  private addMarktableMenu(menu: Menu, editor: Editor): void {
     menu.addSeparator();
     menu.addItem((item) =>
       item
-        .setTitle("Insert row above")
-        .setIcon("arrow-up-to-line")
-        .onClick(() => insertRow(editor, "above")),
+        .setTitle("Marktable: normalize table")
+        .setIcon("table")
+        .onClick(() => this.runTableCommand(editor, () => normalizeCurrentTable(editor))),
     );
     menu.addItem((item) =>
       item
-        .setTitle("Insert row below")
-        .setIcon("arrow-down-to-line")
-        .onClick(() => insertRow(editor, "below")),
+        .setTitle("Marktable: explain merged-cell syntax")
+        .setIcon("combine")
+        .onClick(() => {
+          new Notice("Use ^^ to merge upward and > to merge left. Full merge editing is next.");
+        }),
     );
-    menu.addSeparator();
-    menu.addItem((item) =>
-      item
-        .setTitle("Insert column left")
-        .setIcon("arrow-left-to-line")
-        .onClick(() => insertColumn(editor, "left")),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle("Insert column right")
-        .setIcon("arrow-right-to-line")
-        .onClick(() => insertColumn(editor, "right")),
-    );
-    menu.addSeparator();
-    menu.addItem((item) => item.setTitle("Delete row").setIcon("trash-2").onClick(() => deleteRow(editor)));
-    menu.addItem((item) => item.setTitle("Delete column").setIcon("trash").onClick(() => deleteColumn(editor)));
+  }
+
+  private handleGlobalTableShortcut(event: KeyboardEvent): void {
+    const usesMod = event.metaKey || event.ctrlKey;
+    if (!usesMod) return;
+
+    const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
+    const editor = markdownView?.editor;
+    if (!editor || !findTableAtCursor(editor)) return;
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      insertRow(editor, event.shiftKey ? "above" : "below");
+      return;
+    }
+
+    if (event.altKey && event.key === "ArrowLeft") {
+      event.preventDefault();
+      event.stopPropagation();
+      insertColumn(editor, "left");
+      return;
+    }
+
+    if (event.altKey && event.key === "ArrowRight") {
+      event.preventDefault();
+      event.stopPropagation();
+      insertColumn(editor, "right");
+    }
   }
 }
+
+const marktableEditorExtension = ViewPlugin.fromClass(
+  class {
+    constructor(view: EditorView) {
+      this.updateTables(view);
+    }
+
+    update(update: ViewUpdate): void {
+      if (!update.docChanged && !update.viewportChanged) return;
+      this.updateTables(update.view);
+    }
+
+    private updateTables(view: EditorView): void {
+      window.requestAnimationFrame(() => {
+        for (const table of Array.from(view.dom.querySelectorAll("table"))) {
+          enhanceRenderedTable(table);
+        }
+      });
+    }
+  },
+);

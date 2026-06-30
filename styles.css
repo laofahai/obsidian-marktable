@@ -1,18 +1,25 @@
 .marktable-root {
   --marktable-border: var(--background-modifier-border);
+  --marktable-border-strong: var(--background-modifier-border-hover);
   --marktable-border-focus: var(--interactive-accent);
   --marktable-bg: var(--background-primary);
   --marktable-bg-muted: var(--background-secondary);
   --marktable-bg-hover: var(--background-modifier-hover);
+  --marktable-bg-selected: color-mix(in srgb, var(--interactive-accent) 13%, transparent);
   --marktable-text-muted: var(--text-muted);
+  --marktable-radius: 7px;
+  --marktable-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   width: 100%;
+  margin: 0.85em 0;
 }
 
 .marktable-view {
   border: 1px solid var(--marktable-border);
-  border-radius: 6px;
+  border-radius: var(--marktable-radius);
   overflow: auto;
   background: var(--marktable-bg);
+  box-shadow: var(--marktable-shadow);
+  scrollbar-width: thin;
 }
 
 .marktable-table {
@@ -20,26 +27,72 @@
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
+  margin: 0 !important;
+  font-size: var(--font-text-size);
+  line-height: 1.45;
 }
 
 .marktable-cell {
   min-width: 88px;
-  height: 32px;
-  padding: 6px 8px;
+  height: 34px;
+  padding: 7px 10px;
   border-right: 1px solid var(--marktable-border);
   border-bottom: 1px solid var(--marktable-border);
   vertical-align: top;
+  background: var(--marktable-bg);
+  transition: background-color 90ms ease, box-shadow 90ms ease;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
-.marktable-cell:last-child {
+.marktable-table tr:last-child > .marktable-cell {
+  border-bottom: 0;
+}
+
+.marktable-table tr > .marktable-cell:last-child {
   border-right: 0;
 }
 
 .marktable-header-cell {
-  background: var(--marktable-bg-muted);
+  background: color-mix(in srgb, var(--marktable-bg-muted) 82%, var(--marktable-bg));
   font-weight: 600;
+  color: var(--text-normal);
+  position: relative;
+}
+
+.marktable-table tbody tr:hover > .marktable-cell {
+  background: var(--marktable-bg-hover);
+}
+
+.marktable-table .marktable-cell:hover {
+  box-shadow: inset 0 0 0 1px var(--marktable-border-strong);
+}
+
+.marktable-table .marktable-cell[rowspan],
+.marktable-table .marktable-cell[colspan] {
+  background: color-mix(in srgb, var(--marktable-bg-muted) 34%, var(--marktable-bg));
+}
+
+.marktable-table .marktable-cell[rowspan]:hover,
+.marktable-table .marktable-cell[colspan]:hover {
+  background: color-mix(in srgb, var(--marktable-bg-hover) 70%, var(--marktable-bg-muted));
+}
+
+.marktable-cell.marktable-context-cell {
+  background: var(--marktable-bg-selected);
+  box-shadow: inset 0 0 0 1.5px var(--marktable-border-focus);
 }
 
 .marktable-placeholder {
   color: var(--marktable-text-muted);
+}
+
+.markdown-source-view.mod-cm6 .marktable-root table,
+.markdown-preview-view .marktable-root table {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.theme-dark .marktable-root {
+  --marktable-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }

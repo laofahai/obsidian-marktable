@@ -94,6 +94,13 @@ export function deleteColumn(editor: Editor): boolean {
   return true;
 }
 
+export function normalizeCurrentTable(editor: Editor): boolean {
+  const table = findTableAtCursor(editor);
+  if (!table) return false;
+  replaceTable(editor, table);
+  return true;
+}
+
 export function replaceSelectionWithMarkdownTable(editor: Editor, text: string): boolean {
   const parsed = parseDelimitedText(text);
   if (!parsed) return false;
@@ -278,4 +285,3 @@ function isDividerLine(line: string): boolean {
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
-

@@ -1,8 +1,9 @@
-import { Menu, Notice } from "obsidian";
 import type { TableModel } from "../table/types";
 
 export function enhanceRenderedTable(table: HTMLTableElement): void {
   if (table.closest(".marktable-root")) return;
+
+  applyMergeMarkers(table);
 
   const root = document.createElement("div");
   root.className = "marktable-root";
@@ -12,34 +13,86 @@ export function enhanceRenderedTable(table: HTMLTableElement): void {
   for (const cell of Array.from(table.querySelectorAll("th, td"))) {
     cell.classList.add("marktable-cell");
     if (cell.tagName === "TH") cell.classList.add("marktable-header-cell");
-    cell.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      openCellContextMenu(event as MouseEvent);
-    });
   }
 
   table.replaceWith(root);
   viewport.appendChild(table);
 }
 
-function openCellContextMenu(event: MouseEvent): void {
-  const menu = new Menu();
-  const planned = () => new Notice("Marktable editing actions are coming next.");
+function applyMergeMarkers(table: HTMLTableElement): void {
+  const rows = Array.from(table.querySelectorAll("tr"));
+  const grid: Array<Array<HTMLTableCellElement | null>> = [];
 
-  menu.addItem((item) => item.setTitle("Insert row above").setIcon("arrow-up-to-line").onClick(planned));
-  menu.addItem((item) => item.setTitle("Insert row below").setIcon("arrow-down-to-line").onClick(planned));
-  menu.addSeparator();
-  menu.addItem((item) => item.setTitle("Insert column left").setIcon("arrow-left-to-line").onClick(planned));
-  menu.addItem((item) => item.setTitle("Insert column right").setIcon("arrow-right-to-line").onClick(planned));
-  menu.addSeparator();
-  menu.addItem((item) => item.setTitle("Merge cells").setIcon("combine").onClick(planned));
-  menu.addItem((item) => item.setTitle("Split cell").setIcon("split").onClick(planned));
-  menu.addSeparator();
-  menu.addItem((item) => item.setTitle("Clear content").setIcon("eraser").onClick(planned));
-  menu.addItem((item) => item.setTitle("Copy as TSV").setIcon("copy").onClick(planned));
-  menu.addItem((item) => item.setTitle("Cell style").setIcon("palette").onClick(planned));
+  rows.forEach((row, rowIndex) => {
+    grid[rowIndex] = grid[rowIndex] ?? [];
+    let visualCol = 0;
+    const cells = Array.from(row.children).filter(isTableCell);
 
-  menu.showAtMouseEvent(event);
+    for (const cell of cells) {
+      while (grid[rowIndex][visualCol]) visualCol += 1;
+
+      const marker = cell.textContent?.trim();
+      if (marker === "^^" || marker === "^") {
+        const owner = findMergeOwnerAbove(grid, rowIndex, visualCol);
+        if (owner) {
+          owner.rowSpan = (owner.rowSpan || 1) + 1;
+          grid[rowIndex][visualCol] = owner;
+          cell.remove();
+          visualCol += 1;
+          continue;
+        }
+      }
+
+      if (marker === ">") {
+        const owner = findMergeOwnerLeft(grid[rowIndex], visualCol);
+        if (owner) {
+          owner.colSpan = (owner.colSpan || 1) + 1;
+          grid[rowIndex][visualCol] = owner;
+          cell.remove();
+          visualCol += 1;
+          continue;
+        }
+      }
+
+      const rowSpan = cell.rowSpan || 1;
+      const colSpan = cell.colSpan || 1;
+      for (let rowOffset = 0; rowOffset < rowSpan; rowOffset += 1) {
+        const targetRow = rowIndex + rowOffset;
+        grid[targetRow] = grid[targetRow] ?? [];
+        for (let colOffset = 0; colOffset < colSpan; colOffset += 1) {
+          grid[targetRow][visualCol + colOffset] = cell;
+        }
+      }
+      visualCol += colSpan;
+    }
+  });
+}
+
+function findMergeOwnerAbove(
+  grid: Array<Array<HTMLTableCellElement | null>>,
+  rowIndex: number,
+  colIndex: number,
+): HTMLTableCellElement | null {
+  for (let row = rowIndex - 1; row >= 0; row -= 1) {
+    const owner = grid[row]?.[colIndex];
+    if (owner) return owner;
+  }
+  return null;
+}
+
+function findMergeOwnerLeft(
+  row: Array<HTMLTableCellElement | null>,
+  colIndex: number,
+): HTMLTableCellElement | null {
+  for (let col = colIndex - 1; col >= 0; col -= 1) {
+    const owner = row[col];
+    if (owner) return owner;
+  }
+  return null;
+}
+
+function isTableCell(element: Element): element is HTMLTableCellElement {
+  return element instanceof HTMLTableCellElement;
 }
 
 export function renderStaticTable(model: TableModel): HTMLElement {
