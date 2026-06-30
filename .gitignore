@@ -1,0 +1,5 @@
+node_modules/
+main.js
+main.css
+*.map
+.DS_Store

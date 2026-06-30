@@ -1,0 +1,10 @@
+{
+  "id": "marktable",
+  "name": "Marktable",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "A modern Markdown table editor for Obsidian.",
+  "author": "laofahai",
+  "authorUrl": "https://github.com/laofahai",
+  "isDesktopOnly": false
+}

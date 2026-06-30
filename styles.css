@@ -1,0 +1,45 @@
+.marktable-root {
+  --marktable-border: var(--background-modifier-border);
+  --marktable-border-focus: var(--interactive-accent);
+  --marktable-bg: var(--background-primary);
+  --marktable-bg-muted: var(--background-secondary);
+  --marktable-bg-hover: var(--background-modifier-hover);
+  --marktable-text-muted: var(--text-muted);
+  width: 100%;
+}
+
+.marktable-view {
+  border: 1px solid var(--marktable-border);
+  border-radius: 6px;
+  overflow: auto;
+  background: var(--marktable-bg);
+}
+
+.marktable-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.marktable-cell {
+  min-width: 88px;
+  height: 32px;
+  padding: 6px 8px;
+  border-right: 1px solid var(--marktable-border);
+  border-bottom: 1px solid var(--marktable-border);
+  vertical-align: top;
+}
+
+.marktable-cell:last-child {
+  border-right: 0;
+}
+
+.marktable-header-cell {
+  background: var(--marktable-bg-muted);
+  font-weight: 600;
+}
+
+.marktable-placeholder {
+  color: var(--marktable-text-muted);
+}

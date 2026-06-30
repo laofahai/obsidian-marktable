@@ -1,0 +1,33 @@
+{
+  "name": "obsidian-marktable",
+  "version": "0.1.0",
+  "description": "A modern Markdown table editor for Obsidian.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node scripts/test-source-table.mjs"
+  },
+  "keywords": [
+    "obsidian",
+    "markdown",
+    "table",
+    "editor"
+  ],
+  "author": "laofahai",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.20.0",
+    "obsidian": "latest",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "@preact/compat": "^17.1.0",
+    "@types/markdown-it": "^13.0.7",
+    "markdown-it": "^14.1.0",
+    "markdown-it-multimd-table": "^4.2.3",
+    "preact": "^10.19.0"
+  }
+}
